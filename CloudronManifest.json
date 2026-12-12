@@ -1,0 +1,20 @@
+{
+    "id": "com.github.hrishibawane.ipfs-pastebin",
+    "title": "IPFS Pastebin",
+    "author": "Hrishikesh Bawane",
+    "description": "Pastebin to share and store code/text through IPFS",
+    "tagline": "Share text over IPFS",
+    "version": "1.0.0",
+    "healthCheckPath": "/",
+    "httpPort": 3000,
+    "manifestVersion": 2,
+    "website": "https://github.com/hrishibawane/ipfs-pastebin",
+    "contactEmail": "support@cloudron.io",
+    "tags": [
+        "notes"
+    ],
+    "addons": {
+        "localstorage": {}
+    },
+    "mediaLinks": []
+}

@@ -3,7 +3,6 @@ const app = express();
 const bodyParser = require("body-parser");
 const fs = require("fs");
 const path = require("path");
-const downloadsFolder = require("downloads-folder");
 const ipfs = require("./ipfs");
 
 app.use(bodyParser.urlencoded({ extended: true }));
@@ -19,12 +18,14 @@ app.post("/", async (req, res) => {
   let pasteArr = Buffer.from(paste);
   console.log(pasteArr);
   try {
-    const pushDetails = await ipfs.add(pasteArr);
+    const pushDetails = await ipfs.add(pasteArr, { cidVersion: 1 });
     console.log(pushDetails);
-    let ipfsHash = pushDetails[0].hash;
+    const item = Array.isArray(pushDetails) ? pushDetails[0] : pushDetails;
+    let ipfsHash = item.hash || item.cid.toString();
     res.redirect("/" + ipfsHash);
   } catch (err) {
     console.log(err.message);
+    res.status(500).send("Failed to save paste to IPFS.");
   }
 });
 
@@ -37,6 +38,7 @@ app.get("/:hash", async (req, res) => {
     res.render("show", { paste: paste, key: hash });
   } catch (err) {
     console.log(err.message);
+    res.status(404).send("Paste not found.");
   }
 });
 
@@ -59,14 +61,16 @@ app.get("/:hash/download", async (req, res) => {
     let paste = await ipfs.files.get(req.params.hash);
     paste = new TextDecoder("utf-8").decode(paste[0].content);
     //create/link to file pastebin.txt
-    var writeStream = await fs.createWriteStream("pastebin.txt");
+    const downloadPath = path.join("/tmp", "pastebin.txt");
+    var writeStream = fs.createWriteStream(downloadPath);
     //write paste into file
     writeStream.write(paste, 'utf8', () => {
       //no need to delete file since it will just overwrite again and again
-      res.download("./pastebin.txt")
+      res.download(downloadPath);
     });
   } catch (err) {
     console.log(err.message);
+    res.status(500).send("Failed to download paste.");
   }
 
 });
@@ -75,8 +79,10 @@ app.get("/:hash/download", async (req, res) => {
 
 const PORT = process.env.PORT || 3000;
 
-app.listen(PORT, () => {
-  console.log("The server has started...");
-});
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log("The server has started...");
+  });
+}
 
 module.exports = app;
